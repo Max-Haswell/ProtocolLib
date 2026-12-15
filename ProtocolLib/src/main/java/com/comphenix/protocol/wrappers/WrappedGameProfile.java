@@ -3,8 +3,8 @@ package com.comphenix.protocol.wrappers;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-import net.minecraft.util.com.mojang.authlib.GameProfile;
-import net.minecraft.util.com.mojang.authlib.properties.Property;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
 
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
