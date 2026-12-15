@@ -146,6 +146,9 @@ jobs:
           result=$?
           if [ "$result" -ne 0 ]; then
             details=$(grep -A3 -B1 -E 'error:|symbol:|location:|BUILD FAILURE|Could not' executor-build.log | tail -n 30 || true)
+            if [ -z "$details" ]; then
+              details=$(tail -n 20 executor-build.log)
+            fi
             while IFS= read -r line; do
               echo "::error file=/tmp/BukkitExecutors/BukkitExecutors/pom.xml,line=1::$line"
             done <<< "$details"
