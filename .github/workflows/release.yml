@@ -90,6 +90,8 @@ jobs:
               "Use GitHub-safe versioned release asset filenames": "Настроены совместимые с GitHub имена файлов релизов.",
               "Format stable releases and versioned asset names": "Обновлены формат стабильных релизов и имена файлов сборок.",
               "Write Russian release change descriptions": "Описания изменений в релизах теперь публикуются на русском языке.",
+              "Fix duplicate JAR detection and range diagnostics": "Исправлено обнаружение конфликтующих JAR и уточнено сообщение об ошибке диапазона.",
+              "Prevent overflow in nearby packet broadcasts": "Устранено переполнение при вычислении дальности рассылки пакетов рядом с указанной точкой.",
           }
           lines = [
               "### Внесённые изменения",

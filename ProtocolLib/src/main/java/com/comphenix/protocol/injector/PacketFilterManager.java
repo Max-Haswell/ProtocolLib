@@ -724,9 +724,11 @@ public final class PacketFilterManager implements ListenerInvoker, InternalManag
 
 	@Override
 	public void broadcastServerPacket(PacketContainer packet, Location origin, int maxObserverDistance) {
+		Preconditions.checkNotNull(packet, "packet cannot be NULL.");
+		Preconditions.checkNotNull(origin, "origin cannot be NULL.");
+		Preconditions.checkNotNull(origin.getWorld(), "origin world cannot be NULL.");
+		long maxDistance = squaredObserverDistance(maxObserverDistance);
 		try {
-			// Square the maximum too
-			int maxDistance = maxObserverDistance * maxObserverDistance;
 
 			World world = origin.getWorld();
 			Location recycle = origin.clone();
@@ -743,6 +745,11 @@ public final class PacketFilterManager implements ListenerInvoker, InternalManag
 		} catch (InvocationTargetException e) {
 			throw new FieldAccessException("Unable to send server packet.", e);
 		}
+	}
+
+	static long squaredObserverDistance(int maxObserverDistance) {
+		Preconditions.checkArgument(maxObserverDistance >= 0, "maximum observer distance cannot be negative");
+		return (long) maxObserverDistance * maxObserverDistance;
 	}
 
 	/**
