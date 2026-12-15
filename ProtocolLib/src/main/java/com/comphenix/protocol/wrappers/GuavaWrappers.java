@@ -23,7 +23,7 @@ class GuavaWrappers {
 	 * @return The Bukkit multimap.
 	 */
 	public static <TKey, TValue> Multimap<TKey, TValue> getBukkitMultimap(
-			final net.minecraft.util.com.google.common.collect.Multimap<TKey, TValue> multimap) {
+			final com.google.common.collect.Multimap<TKey, TValue> multimap) {
 		
 		if (USE_REFLECTION_FALLBACK) {
 			return GuavaReflection.getBukkitMultimap(multimap);
@@ -127,7 +127,7 @@ class GuavaWrappers {
 		}
 	}
 	
-	public static <TValue> Multiset<TValue> getBukkitMultiset(final net.minecraft.util.com.google.common.collect.Multiset<TValue> multiset) {
+	public static <TValue> Multiset<TValue> getBukkitMultiset(final com.google.common.collect.Multiset<TValue> multiset) {
 		if (USE_REFLECTION_FALLBACK) {
 			return GuavaReflection.getBukkitMultiset(multiset);
 		}
@@ -167,18 +167,18 @@ class GuavaWrappers {
 
 			public Set<Multiset.Entry<TValue>> entrySet() {
 				return new ConvertedSet<
-					net.minecraft.util.com.google.common.collect.Multiset.Entry<TValue>, 
+					com.google.common.collect.Multiset.Entry<TValue>,
 					Multiset.Entry<TValue>>
 				(multiset.entrySet()) {
 					
 					@Override
 					protected com.google.common.collect.Multiset.Entry<TValue> toOuter(
-							net.minecraft.util.com.google.common.collect.Multiset.Entry<TValue> inner) {
+							com.google.common.collect.Multiset.Entry<TValue> inner) {
 						return getBukkitEntry(inner);
 					}
 
 					@Override
-					protected net.minecraft.util.com.google.common.collect.Multiset.Entry<TValue> toInner(
+					protected com.google.common.collect.Multiset.Entry<TValue> toInner(
 							com.google.common.collect.Multiset.Entry<TValue> outer) {
 						throw new UnsupportedOperationException("Cannot convert " + outer);
 					}
@@ -251,7 +251,7 @@ class GuavaWrappers {
 		}
 	}
 	
-	private static <TValue> Multiset.Entry<TValue> getBukkitEntry(final net.minecraft.util.com.google.common.collect.Multiset.Entry<TValue> entry) {
+	private static <TValue> Multiset.Entry<TValue> getBukkitEntry(final com.google.common.collect.Multiset.Entry<TValue> entry) {
 		return new Multiset.Entry<TValue>() {
 			public boolean equals(Object arg0) {
 				return entry.equals(arg0);

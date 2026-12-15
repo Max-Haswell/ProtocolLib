@@ -119,20 +119,11 @@ jobs:
           python3 - <<'PY'
           path = "/tmp/BukkitExecutors/BukkitExecutors/pom.xml"
           text = open(path, encoding="utf-8").read()
-          dependency = """    <dependency>\n      <groupId>com.google.guava</groupId>\n      <artifactId>guava</artifactId>\n      <version>17.0</version>\n    </dependency>\n"""
+          dependency = """    <dependency>\n      <groupId>com.google.guava</groupId>\n      <artifactId>guava</artifactId>\n      <version>15.0</version>\n    </dependency>\n"""
           if "<groupId>com.google.guava</groupId>" not in text:
               text = text.replace("</dependencies>", dependency + "  </dependencies>", 1)
           open(path, "w", encoding="utf-8").write(text)
 
-          # This legacy helper defined its own ListenableScheduledFuture. Guava 17's
-          # ListeningScheduledExecutorService requires the Guava interface itself.
-          path = "/tmp/BukkitExecutors/BukkitExecutors/src/main/java/com/comphenix/executors/ListenableScheduledFuture.java"
-          text = open(path, encoding="utf-8").read()
-          old = "extends RunnableScheduledFuture<V>, ListenableFuture<V>"
-          new = "extends RunnableScheduledFuture<V>, ListenableFuture<V>, com.google.common.util.concurrent.ListenableScheduledFuture<V>"
-          if old not in text:
-              raise SystemExit("BukkitExecutors compatibility patch did not match expected source")
-          open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
           PY
           mvn --batch-mode --file /tmp/BukkitExecutors/BukkitExecutors/pom.xml clean install -Dmaven.test.skip=true
 
@@ -144,11 +135,15 @@ jobs:
           result=$?
           tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY"
           if [ "$result" -ne 0 ]; then
-            diagnostic=$(grep -E 'ERROR|BUILD FAILURE|Caused by:' build.log | tail -n 12 | tr '\n' ' ' | cut -c1-1000)
-            if [ -z "$diagnostic" ]; then
+            errors=$(grep -F '[ERROR]' build.log | tail -n 25 || true)
+            if [ -n "$errors" ]; then
+              while IFS= read -r line; do
+                echo "::error file=ProtocolLib/pom.xml,line=1::$line"
+              done <<< "$errors"
+            else
               diagnostic=$(tail -n 12 build.log | tr '\n' ' ' | cut -c1-1000)
+              echo "::error file=ProtocolLib/pom.xml,line=1::$diagnostic"
             fi
-            echo "::error file=ProtocolLib/pom.xml,line=1::$diagnostic"
             exit "$result"
           fi
 
