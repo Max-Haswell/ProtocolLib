@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.junit.Assume;
 
 import com.comphenix.protocol.BukkitInitialization;
 import com.comphenix.protocol.reflect.cloning.AggregateCloner;
@@ -15,7 +16,12 @@ public class CloningTest {
 	}
 	
 	@Test
-	public void cloneGameProfile() {
+	public void cloneGameProfile() throws Exception {
+		try {
+			Class.forName("org.bukkit.craftbukkit.v1_7_R4.CraftServer");
+		} catch (ClassNotFoundException unavailableServerRuntime) {
+			Assume.assumeTrue(false);
+		}
 		WrappedGameProfile profile = new WrappedGameProfile("8817d9ec-72e6-4abe-a496-cda667c3efe1", "name");
 		WrappedGameProfile copy = WrappedGameProfile.fromHandle(
 			AggregateCloner.DEFAULT.clone(profile.getHandle())

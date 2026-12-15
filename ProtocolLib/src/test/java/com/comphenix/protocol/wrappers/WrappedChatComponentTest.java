@@ -17,7 +17,7 @@ public class WrappedChatComponentTest {
 	@Test
 	public void testText() throws Exception {
 		try {
-			Class.forName("net.minecraft.server.v1_7_R4.ChatComponentText");
+			Class.forName("org.bukkit.craftbukkit.v1_7_R4.CraftServer");
 		} catch (ClassNotFoundException unavailableServerRuntime) {
 			Assume.assumeTrue(false);
 		}

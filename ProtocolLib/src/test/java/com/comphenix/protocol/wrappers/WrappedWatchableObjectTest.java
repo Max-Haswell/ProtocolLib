@@ -7,6 +7,7 @@ import org.bukkit.craftbukkit.v1_7_R4.inventory.CraftItemFactory;
 import org.bukkit.inventory.ItemStack;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.junit.Assume;
 import org.junit.runner.RunWith;
 import org.powermock.core.classloader.annotations.PowerMockIgnore;
 import org.powermock.core.classloader.annotations.PrepareForTest;
@@ -23,7 +24,12 @@ public class WrappedWatchableObjectTest {
 	}
 	
 	@Test
-	public void testItemStack() {
+	public void testItemStack() throws Exception {
+		try {
+			Class.forName("org.bukkit.craftbukkit.v1_7_R4.CraftServer");
+		} catch (ClassNotFoundException unavailableServerRuntime) {
+			Assume.assumeTrue(false);
+		}
 		final ItemStack stack = new ItemStack(Material.GOLD_AXE);
 		final WrappedWatchableObject test = new WrappedWatchableObject(0, stack);
 	
