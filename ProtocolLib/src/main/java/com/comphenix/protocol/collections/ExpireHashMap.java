@@ -39,7 +39,7 @@ public class ExpireHashMap<K, V> {
 
 		@Override
 		public int compareTo(ExpireEntry o) {
-			return Longs.compare(expireTime, o.expireTime);
+			return Longs.compare(expireTime - o.expireTime, 0);
 		}
 
 		@Override

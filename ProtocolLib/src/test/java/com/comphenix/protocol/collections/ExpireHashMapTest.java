@@ -21,13 +21,14 @@ public class ExpireHashMapTest {
 		};
 		ExpireHashMap<String, String> map = new ExpireHashMap<String, String>(ticker);
 
-		map.put("key", "value", 10, TimeUnit.NANOSECONDS);
-		assertEquals("value", map.get("key"));
+		map.put("short", "short-lived", 3, TimeUnit.NANOSECONDS);
+		map.put("long", "long-lived", 10, TimeUnit.NANOSECONDS);
 
-		now[0] += 9;
-		assertEquals("value", map.get("key"));
+		now[0] += 3;
+		assertNull(map.get("short"));
+		assertEquals("long-lived", map.get("long"));
 
-		now[0] += 1;
-		assertNull(map.get("key"));
+		now[0] += 7;
+		assertNull(map.get("long"));
 	}
 }
