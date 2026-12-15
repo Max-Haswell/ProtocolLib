@@ -84,7 +84,7 @@ jobs:
               text=True,
           ).splitlines()
           lines = [
-              "## Внесённые изменения",
+              "**Внесённые изменения**",
               "",
               "| # | Описание изменения | Коммит |",
               "|---:|---|---|",
@@ -95,7 +95,7 @@ jobs:
               lines.append(f"| {index} | {subject} | [`{commit}`](https://github.com/{os.environ['GITHUB_REPOSITORY']}/commit/{commit}) |")
           lines += [
               "",
-              "## Установка",
+              "**Установка**",
               "",
               f"1. Скачайте `ProtocolLib-v{os.environ['VERSION']}.jar` из раздела Assets.",
               "2. Поместите файл в папку `plugins/` вашего сервера.",
