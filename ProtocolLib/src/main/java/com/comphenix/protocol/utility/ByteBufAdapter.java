@@ -303,9 +303,7 @@ class ByteBufAdapter extends AbstractByteBuf {
 
 	@Override
 	public int setBytes(int index, InputStream in, int length) throws IOException {
-		LimitInputStream limit = ByteStreams.limit(in, length);
-		ByteStreams.copy(limit, output);
-		return length - limit.available();
+		return (int) ByteStreams.copy(ByteStreams.limit(in, length), output);
 	}
 
 	@Override
