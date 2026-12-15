@@ -101,7 +101,20 @@ jobs:
 
       - name: Build HaswellCore compile artifact
         working-directory: haswellcore
-        run: ./gradlew setupHaswellCore buildPackages --no-daemon
+        shell: bash
+        run: |
+          set +e
+          ./gradlew setupHaswellCore buildPackages --no-daemon > core-build.log 2>&1
+          result=$?
+          tail -n 100 core-build.log >> "$GITHUB_STEP_SUMMARY"
+          if [ "$result" -ne 0 ]; then
+            diagnostic=$(grep -E 'FAILURE:|What went wrong:|Could not|Exception|error:' core-build.log | tail -n 12 | tr '\n' ' ' | cut -c1-1000)
+            if [ -z "$diagnostic" ]; then
+              diagnostic=$(tail -n 12 core-build.log | tr '\n' ' ' | cut -c1-1000)
+            fi
+            echo "::error file=haswellcore/build.gradle.kts,line=1::$diagnostic"
+            exit "$result"
+          fi
 
       - name: Install HaswellCore and BukkitExecutors into Maven cache
         shell: bash
