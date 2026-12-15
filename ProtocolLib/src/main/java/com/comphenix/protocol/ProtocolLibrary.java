@@ -433,8 +433,15 @@ public class ProtocolLibrary extends JavaPlugin {
 		}
 	}
 
+	private static final Pattern PROTOCOLLIB_JAR_VERSION = Pattern.compile(
+			"ProtocolLib-v?([0-9]+(?:\\.[0-9]+){0,2}(?:-[A-Za-z0-9.-]+)?)\\.jar");
+
+	static String extractProtocolLibJarVersion(String filename) {
+		Matcher match = PROTOCOLLIB_JAR_VERSION.matcher(filename);
+		return match.matches() ? match.group(1) : null;
+	}
+
 	private void checkConflictingVersions() {
-		Pattern ourPlugin = Pattern.compile("ProtocolLib-(.*)\\.jar");
 		MinecraftVersion currentVersion = new MinecraftVersion(this.getDescription().getVersion());
 		MinecraftVersion newestVersion = null;
 
@@ -455,10 +462,10 @@ public class ProtocolLibrary extends JavaPlugin {
 
 			for (File candidate : candidates) {
 				if (candidate.isFile() && !candidate.equals(loadedFile)) {
-					Matcher match = ourPlugin.matcher(candidate.getName());
+					String versionText = extractProtocolLibJarVersion(candidate.getName());
 
-					if (match.matches()) {
-						MinecraftVersion version = new MinecraftVersion(match.group(1));
+					if (versionText != null) {
+						MinecraftVersion version = new MinecraftVersion(versionText);
 
 						if (candidate.length() == 0) {
 							// Delete and inform the user

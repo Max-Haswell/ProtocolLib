@@ -53,6 +53,13 @@ public class MinecraftVersionTest {
 		assertEquals(MinecraftVersion.extractVersion("Hello (MC:   2.3.4 ) "), "2.3.4");
 	}
 
+	@Test
+	public void extractsVersionFromCurrentReleaseJarName() {
+		assertEquals("3.7.39", ProtocolLibrary.extractProtocolLibJarVersion("ProtocolLib-v3.7.39.jar"));
+		assertEquals("3.7.38", ProtocolLibrary.extractProtocolLibJarVersion("ProtocolLib-3.7.38.jar"));
+		assertEquals(null, ProtocolLibrary.extractProtocolLibJarVersion("ProtocolLib-Legacy.jar"));
+	}
+
 	@Test(expected = IllegalStateException.class)
 	public void rejectsInvalidCharactersInExtractedVersion() {
 		MinecraftVersion.extractVersion("Server (MC: 1.7.10_)");

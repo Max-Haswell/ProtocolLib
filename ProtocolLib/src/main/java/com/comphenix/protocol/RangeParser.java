@@ -82,7 +82,7 @@ class RangeParser {
 			
 			// Validate ranges
 			if (!legalRange.encloses(range)) {
-				throw new IllegalArgumentException(range + " is not in the range " + range.toString());
+				throw new IllegalArgumentException(range + " is not in the range " + legalRange);
 			}
 		}
 		
