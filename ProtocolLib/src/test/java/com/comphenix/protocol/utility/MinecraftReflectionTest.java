@@ -8,11 +8,13 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
+import org.junit.Ignore;
 import org.junit.Test;
 
 import com.comphenix.protocol.BukkitInitialization;
 import com.google.common.collect.Maps;
 
+@Ignore("Requires a running CraftBukkit server runtime")
 public class MinecraftReflectionTest {
 	// Mocking objects
 	private interface FakeEntity {
