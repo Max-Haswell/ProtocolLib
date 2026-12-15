@@ -444,8 +444,16 @@ public class ProtocolLibrary extends JavaPlugin {
 		try {
 			// Scan the plugin folder for newer versions of ProtocolLib
 			File pluginFolder = new File("plugins/");
+			File[] candidates = pluginFolder.listFiles();
 
-			for (File candidate : pluginFolder.listFiles()) {
+			// The server may be launched before the plugins directory exists, or
+			// the directory may not be readable. In either case there is nothing
+			// to scan for duplicate ProtocolLib jars.
+			if (candidates == null) {
+				candidates = new File[0];
+			}
+
+			for (File candidate : candidates) {
 				if (candidate.isFile() && !candidate.equals(loadedFile)) {
 					Matcher match = ourPlugin.matcher(candidate.getName());
 

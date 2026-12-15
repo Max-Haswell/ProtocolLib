@@ -46,9 +46,15 @@ public class MinecraftVersionTest {
 		assertEquals(version.getSnapshot(), new SnapshotVersion("13w39b"));
 	}
 	
+	@Test
 	public void testParsing() {
 		assertEquals(MinecraftVersion.extractVersion("CraftBukkit R3.0 (MC: 1.4.3)"), "1.4.3");
 		assertEquals(MinecraftVersion.extractVersion("CraftBukkit Test Beta 1 (MC: 1.10.01 )"), "1.10.01");
 		assertEquals(MinecraftVersion.extractVersion("Hello (MC:   2.3.4 ) "), "2.3.4");
+	}
+
+	@Test(expected = IllegalStateException.class)
+	public void rejectsInvalidCharactersInExtractedVersion() {
+		MinecraftVersion.extractVersion("Server (MC: 1.7.10_)");
 	}
 }

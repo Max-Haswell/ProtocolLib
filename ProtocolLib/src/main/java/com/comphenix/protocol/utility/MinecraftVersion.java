@@ -41,7 +41,7 @@ public class MinecraftVersion implements Comparable<MinecraftVersion>, Serializa
 	/**
 	 * Regular expression used to parse version strings.
 	 */
-	private static final String VERSION_PATTERN = ".*\\(.*MC.\\s*([a-zA-z0-9\\-\\.]+)\\s*\\)";
+	private static final String VERSION_PATTERN = ".*\\(.*MC.\\s*([A-Za-z0-9\\-\\.]+)\\s*\\)";
 	
 	/**
 	 * Version 1.7.8 - the update that changed the skin format (and distribution - R.I.P. player disguise)
