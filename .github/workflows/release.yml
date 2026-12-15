@@ -41,7 +41,11 @@ jobs:
           result=$?
           tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY"
           if [ "$result" -ne 0 ]; then
-            tail -n 30 build.log | tr '\\n' ' ' | cut -c1-1000 | sed 's/^/::error file=ProtocolLib\/pom.xml,line=1::/'
+            diagnostic=$(grep -E 'ERROR|BUILD FAILURE|Caused by:' build.log | tail -n 12 | tr '\n' ' ' | cut -c1-1000)
+            if [ -z "$diagnostic" ]; then
+              diagnostic=$(tail -n 12 build.log | tr '\n' ' ' | cut -c1-1000)
+            fi
+            echo "::error file=ProtocolLib/pom.xml,line=1::$diagnostic"
             exit "$result"
           fi
 
