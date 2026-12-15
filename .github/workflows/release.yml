@@ -4,20 +4,80 @@ on:
   push:
     branches:
       - "**"
-    tags:
-      - "v*"
-  pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build:
+  build-and-release:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ github.ref_name }}
+
+      - name: Calculate and commit release version
+        id: version
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$BEFORE" =~ ^0+$ ]]; then
+            changes=1
+          else
+            changes=$(git rev-list --count "$BEFORE..$GITHUB_SHA")
+          fi
+          if [ "$changes" -lt 1 ]; then
+            echo "No new commits to release" >&2
+            exit 1
+          fi
+
+          current=$(python3 - <<'PY'
+          import re
+          text = open("ProtocolLib/pom.xml", encoding="utf-8").read()
+          match = re.search(r"<version>([0-9]+[.][0-9]+[.][0-9]+)</version>", text)
+          if match:
+              print(match.group(1))
+          PY
+          )
+          if [ -z "$current" ]; then
+            echo "Cannot read numeric project version from ProtocolLib/pom.xml" >&2
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "$current"
+          version="$major.$minor.$((patch + changes))"
+          VERSION="$version" python3 - <<'PY'
+          import os, re
+          path = "ProtocolLib/pom.xml"
+          text = open(path, encoding="utf-8").read()
+          updated, count = re.subn(
+              r"(<version>)[0-9]+[.][0-9]+[.][0-9]+(</version>)",
+              lambda match: match.group(1) + os.environ["VERSION"] + match.group(2),
+              text,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not update the project version in ProtocolLib/pom.xml")
+          open(path, "w", encoding="utf-8").write(updated)
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ProtocolLib/pom.xml
+          git commit -m "Release $version"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Java 8
         uses: actions/setup-java@v5
@@ -52,14 +112,17 @@ jobs:
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ProtocolLib-${{ github.ref_name }}
+          name: ProtocolLib-${{ steps.version.outputs.version }}
           path: ProtocolLib/target/ProtocolLib-Legacy.jar
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish stable GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ steps.version.outputs.commit }}
+          prerelease: false
+          make_latest: true
           generate_release_notes: true
           files: ProtocolLib/target/ProtocolLib-Legacy.jar
