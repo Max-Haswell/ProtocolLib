@@ -315,14 +315,38 @@ public class ConcurrentPlayerMap<TValue> extends AbstractMap<Player, TValue> imp
 		
 		// We can't return AbstractIterator directly, as it doesn't permitt the remove() method
 		return new Iterator<Entry<Player, TValue>>() {
+			private Object lastKey;
+			private TValue lastValue;
+			private boolean canRemove;
+
 			public boolean hasNext() {
 				return filtered.hasNext();
 			}
 			public Entry<Player, TValue> next() {
-				return filtered.next();
+				final Entry<Player, TValue> emitted = filtered.next();
+				final Player player = emitted.getKey();
+				final Object playerKey = keyMethod.apply(player);
+				lastKey = playerKey;
+				lastValue = emitted.getValue();
+				canRemove = true;
+				return new SimpleEntry<Player, TValue>(player, lastValue) {
+					@Override
+					public TValue setValue(TValue value) {
+						TValue previous = valueLookup.put(playerKey, value);
+						super.setValue(value);
+						lastValue = value;
+						return previous;
+					}
+				};
 			}
 			public void remove() {
-				source.remove();
+				if (!canRemove) {
+					throw new IllegalStateException();
+				}
+				if (valueLookup.remove(lastKey, lastValue)) {
+					keyLookup.remove(lastKey);
+				}
+				canRemove = false;
 			}
 		};
 	}
