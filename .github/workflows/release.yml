@@ -87,16 +87,14 @@ jobs:
               "### Внесённые изменения",
               "",
               "| # | Описание изменения | Коммит |",
-              "",
               "|---:|---|---|",
-              "",
           ]
           for index, entry in enumerate(commits, 1):
               subject, commit = entry.rsplit("\t", 1)
               subject = subject.replace("|", "\\|")
               lines.append(f"| {index} | {subject} | [`{commit}`](https://github.com/{os.environ['GITHUB_REPOSITORY']}/commit/{commit}) |")
-              lines.append("")
           lines += [
+              "",
               "---",
               "",
               "### Установка",
