@@ -51,7 +51,7 @@ public class CachedCollection<T> implements Collection<T> {
 		
 		// Ensure that the cache is big enoigh
 		while (newLength < delegate.size()) {
-			newLength *= 2;
+			newLength = newLength == 0 ? 1 : newLength * 2;
 		}
 		if (newLength != cache.length) {
 			cache = Arrays.copyOf(cache, newLength);
@@ -100,9 +100,13 @@ public class CachedCollection<T> implements Collection<T> {
 
 			@Override
 			public void remove() {
-				// Increment iterator
+				// Advance the source iterator to the element returned by this iterator.
 				getSourceValue();
 				source.remove();
+				cache = null;
+				initializeCache();
+				currentIndex--;
+				iteratorIndex--;
 			}
 			
 			/**
