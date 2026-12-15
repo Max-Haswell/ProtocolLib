@@ -28,8 +28,8 @@ public class PacketTypeParserTest {
 	@Test
 	public void leavesUnknownPacketNamesUnconsumed() {
 		ArrayDeque<String> args = new ArrayDeque<String>();
-		args.add("client");
 		args.add("play");
+		args.add("client");
 		args.add("1");
 		args.add("not-a-packet");
 
