@@ -115,11 +115,13 @@ jobs:
           install_core org.spigotmc spigot-api 1.7.10-R0.1-SNAPSHOT
           install_core org.spigotmc spigot 1.7.10-R0.1-SNAPSHOT
           install_core org.bukkit craftbukkit 1.7.2-R0.2
-          authlib_jar=$(find haswellcore/libraries -type f -name 'authlib-1.5.21.jar' | head -n 1)
+          authlib_jar=$(find haswellcore/libraries -type f -iname '*authlib*.jar' | head -n 1)
           if [ -z "$authlib_jar" ]; then
-            echo "HaswellCore libraries archive is missing authlib 1.5.21" >&2
+            echo "::error file=.github/workflows/release.yml,line=1::HaswellCore libraries archive is missing Authlib; archive entries follow"
+            find haswellcore/libraries -type f | head -n 40 | while IFS= read -r line; do echo "::error file=.github/workflows/release.yml,line=1::$line"; done
             exit 1
           fi
+          echo "Found Authlib compile jar: $authlib_jar"
           mvn --batch-mode org.apache.maven.plugins:maven-install-plugin:2.5.2:install-file -Dfile="$authlib_jar" -DgroupId=com.mojang -DartifactId=authlib -Dversion=1.5.21 -Dpackaging=jar -DgeneratePom=true
 
           git clone https://github.com/aadnk/BukkitExecutors.git /tmp/BukkitExecutors
