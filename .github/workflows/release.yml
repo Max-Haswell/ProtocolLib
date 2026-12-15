@@ -123,6 +123,16 @@ jobs:
           if "<groupId>com.google.guava</groupId>" not in text:
               text = text.replace("</dependencies>", dependency + "  </dependencies>", 1)
           open(path, "w", encoding="utf-8").write(text)
+
+          # This legacy helper defined its own ListenableScheduledFuture. Guava 17's
+          # ListeningScheduledExecutorService requires the Guava interface itself.
+          path = "/tmp/BukkitExecutors/BukkitExecutors/src/main/java/com/comphenix/executors/ListenableScheduledFuture.java"
+          text = open(path, encoding="utf-8").read()
+          old = "extends RunnableScheduledFuture<V>, ListenableFuture<V>"
+          new = "extends RunnableScheduledFuture<V>, ListenableFuture<V>, com.google.common.util.concurrent.ListenableScheduledFuture<V>"
+          if old not in text:
+              raise SystemExit("BukkitExecutors compatibility patch did not match expected source")
+          open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
           PY
           mvn --batch-mode --file /tmp/BukkitExecutors/BukkitExecutors/pom.xml clean install -Dmaven.test.skip=true
 
