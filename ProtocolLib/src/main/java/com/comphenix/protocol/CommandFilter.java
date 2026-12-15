@@ -385,6 +385,10 @@ public class CommandFilter extends CommandBase {
 				
 				final PacketTypeParser parser = new PacketTypeParser();
 				final Set<PacketType> packets = parser.parseTypes(rangeArguments, PacketTypeParser.DEFAULT_MAX_RANGE);
+				if (!rangeArguments.isEmpty()) {
+					sender.sendMessage(ChatColor.RED + "Cannot parse " + rangeArguments);
+					return true;
+				}
 				sender.sendMessage("Enter filter program ('}' to complete or CANCEL):");
 				
 				// Make sure we can use the conversable interface

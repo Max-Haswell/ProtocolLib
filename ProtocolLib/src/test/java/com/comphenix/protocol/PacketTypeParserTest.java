@@ -1,7 +1,9 @@
 package com.comphenix.protocol;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
+import java.util.ArrayDeque;
 import java.util.Locale;
 
 import org.junit.Test;
@@ -21,5 +23,19 @@ public class PacketTypeParserTest {
 		} finally {
 			Locale.setDefault(previous);
 		}
+	}
+
+	@Test
+	public void leavesUnknownPacketNamesUnconsumed() {
+		ArrayDeque<String> args = new ArrayDeque<String>();
+		args.add("client");
+		args.add("play");
+		args.add("1");
+		args.add("not-a-packet");
+
+		new PacketTypeParser().parseTypes(args, PacketTypeParser.DEFAULT_MAX_RANGE);
+
+		assertFalse("Unknown trailing input must not be silently accepted", args.isEmpty());
+		assertEquals("not-a-packet", args.peek());
 	}
 }
