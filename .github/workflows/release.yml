@@ -83,6 +83,14 @@ jobs:
               ["git", "log", "--no-merges", "--format=%s%x09%h", os.environ["VERSION_RANGE"]],
               text=True,
           ).splitlines()
+          russian_descriptions = {
+              "Tighten release installation list spacing": "Уменьшены промежутки между пунктами инструкции по установке релиза.",
+              "Keep release notes tables valid Markdown": "Исправлена разметка таблиц в описании релиза.",
+              "Apply requested release notes template": "Настроен шаблон оформления описаний релизов.",
+              "Use GitHub-safe versioned release asset filenames": "Настроены совместимые с GitHub имена файлов релизов.",
+              "Format stable releases and versioned asset names": "Обновлены формат стабильных релизов и имена файлов сборок.",
+              "Write Russian release change descriptions": "Описания изменений в релизах теперь публикуются на русском языке.",
+          }
           lines = [
               "### Внесённые изменения",
               "",
@@ -91,8 +99,11 @@ jobs:
           ]
           for index, entry in enumerate(commits, 1):
               subject, commit = entry.rsplit("\t", 1)
-              subject = subject.replace("|", "\\|")
-              lines.append(f"| {index} | {subject} | [`{commit}`](https://github.com/{os.environ['GITHUB_REPOSITORY']}/commit/{commit}) |")
+              description = russian_descriptions.get(subject)
+              if description is None:
+                  description = subject if any("А" <= character <= "я" or character in "Ёё" for character in subject) else "Исправления и улучшения ProtocolLib."
+              description = description.replace("|", "\\|")
+              lines.append(f"| {index} | {description} | [`{commit}`](https://github.com/{os.environ['GITHUB_REPOSITORY']}/commit/{commit}) |")
           lines += [
               "",
               "---",
