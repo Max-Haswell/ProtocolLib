@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import com.comphenix.protocol.PacketType.Protocol;
@@ -53,7 +54,7 @@ class PacketTypeParser {
 		// And finally, parse packet names if we have a protocol
 		if (protocol != null) {
 			for (Iterator<String> it = arguments.iterator(); it.hasNext(); ) {
-				String name = it.next().toUpperCase();
+				String name = it.next().toUpperCase(Locale.ROOT);
 				Collection<PacketType> names = PacketType.fromName(name);
 				
 				for (PacketType type : names) {
@@ -112,7 +113,7 @@ class PacketTypeParser {
 	public ConnectionSide parseSide(String text) {
 		if (text == null)
 			return null;
-		String candidate = text.toLowerCase();
+		String candidate = text.toLowerCase(Locale.ROOT);
 		
 		// Parse the side gracefully
 		if ("client".startsWith(candidate))
@@ -131,7 +132,7 @@ class PacketTypeParser {
 	public Protocol parseProtocol(String text) {
 		if (text == null)
 			return null;
-		String candidate = text.toLowerCase();
+		String candidate = text.toLowerCase(Locale.ROOT);
 		
 		if ("handshake".equals(candidate) || "handshaking".equals(candidate))
 			return Protocol.HANDSHAKING;
