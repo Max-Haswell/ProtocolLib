@@ -11,10 +11,10 @@ import java.util.List;
 import javax.imageio.ImageIO;
 
 import net.minecraft.util.com.mojang.authlib.GameProfile;
-import net.minecraft.util.io.netty.buffer.ByteBuf;
-import net.minecraft.util.io.netty.buffer.Unpooled;
-import net.minecraft.util.io.netty.handler.codec.base64.Base64;
-import net.minecraft.util.io.netty.util.IllegalReferenceCountException;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.base64.Base64;
+import io.netty.util.IllegalReferenceCountException;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Server;

@@ -9,15 +9,15 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import net.minecraft.util.io.netty.channel.Channel;
-import net.minecraft.util.io.netty.channel.ChannelFuture;
-import net.minecraft.util.io.netty.channel.ChannelPromise;
-import net.minecraft.util.io.netty.channel.EventLoop;
-import net.minecraft.util.io.netty.channel.EventLoopGroup;
-import net.minecraft.util.io.netty.util.concurrent.EventExecutor;
-import net.minecraft.util.io.netty.util.concurrent.ProgressivePromise;
-import net.minecraft.util.io.netty.util.concurrent.Promise;
-import net.minecraft.util.io.netty.util.concurrent.ScheduledFuture;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelPromise;
+import io.netty.channel.EventLoop;
+import io.netty.channel.EventLoopGroup;
+import io.netty.util.concurrent.EventExecutor;
+import io.netty.util.concurrent.ProgressivePromise;
+import io.netty.util.concurrent.Promise;
+import io.netty.util.concurrent.ScheduledFuture;
 
 /**
  * An event loop proxy.
@@ -76,15 +76,15 @@ abstract class EventLoopProxy implements EventLoop {
 		getDelegate().execute(schedulingRunnable(command));
 	}
 
-	public <T> net.minecraft.util.io.netty.util.concurrent.Future<T> submit(Callable<T> action) {
+	public <T> io.netty.util.concurrent.Future<T> submit(Callable<T> action) {
 		return getDelegate().submit(schedulingCallable(action));
 	}
 
-	public <T> net.minecraft.util.io.netty.util.concurrent.Future<T> submit(Runnable action, T arg1) {
+	public <T> io.netty.util.concurrent.Future<T> submit(Runnable action, T arg1) {
 		return getDelegate().submit(schedulingRunnable(action), arg1);
 	}
 
-	public net.minecraft.util.io.netty.util.concurrent.Future<?> submit(Runnable action) {
+	public io.netty.util.concurrent.Future<?> submit(Runnable action) {
 		return getDelegate().submit(schedulingRunnable(action));
 	}
 	
@@ -153,7 +153,7 @@ abstract class EventLoopProxy implements EventLoop {
 		return getDelegate().iterator();
 	}
 
-	public <V> net.minecraft.util.io.netty.util.concurrent.Future<V> newFailedFuture(Throwable arg0) {
+	public <V> io.netty.util.concurrent.Future<V> newFailedFuture(Throwable arg0) {
 		return getDelegate().newFailedFuture(arg0);
 	}
 
@@ -170,7 +170,7 @@ abstract class EventLoopProxy implements EventLoop {
 		return getDelegate().newPromise();
 	}
 
-	public <V> net.minecraft.util.io.netty.util.concurrent.Future<V> newSucceededFuture(V arg0) {
+	public <V> io.netty.util.concurrent.Future<V> newSucceededFuture(V arg0) {
 		return getDelegate().newSucceededFuture(arg0);
 	}
 	
@@ -186,15 +186,15 @@ abstract class EventLoopProxy implements EventLoop {
 		return getDelegate().register(arg0);
 	}
 
-	public net.minecraft.util.io.netty.util.concurrent.Future<?> shutdownGracefully() {
+	public io.netty.util.concurrent.Future<?> shutdownGracefully() {
 		return getDelegate().shutdownGracefully();
 	}
 
-	public net.minecraft.util.io.netty.util.concurrent.Future<?> shutdownGracefully(long arg0, long arg1, TimeUnit arg2) {
+	public io.netty.util.concurrent.Future<?> shutdownGracefully(long arg0, long arg1, TimeUnit arg2) {
 		return getDelegate().shutdownGracefully(arg0, arg1, arg2);
 	}
 
-	public net.minecraft.util.io.netty.util.concurrent.Future<?> terminationFuture() {
+	public io.netty.util.concurrent.Future<?> terminationFuture() {
 		return getDelegate().terminationFuture();
 	}
 	

@@ -77,7 +77,6 @@
                 <excludes>
                   <exclude>org.spigotmc:spigot</exclude>
                   <exclude>org.spigotmc:spigot-api</exclude>
-                  <exclude>net.minecraft:server</exclude>
                   <exclude>junit:junit</exclude>
                 </excludes>
               </artifactSet>
@@ -243,9 +242,9 @@
       <version>1.7.10-R0.1-SNAPSHOT</version>
     </dependency>
     <dependency>
-      <groupId>net.minecraft</groupId>
-      <artifactId>server</artifactId>
-      <version>1.7.10</version>
+      <groupId>io.netty</groupId>
+      <artifactId>netty-all</artifactId>
+      <version>4.0.10.Final</version>
       <scope>provided</scope>
     </dependency>
     <!-- Explicit compile dependencies: CI uses the HaswellCore server jar as the

@@ -6,10 +6,10 @@ import java.util.List;
 import java.util.ListIterator;
 import java.util.concurrent.Callable;
 
-import net.minecraft.util.io.netty.channel.Channel;
+import io.netty.channel.Channel;
 // Hopefully, CB won't version these as well
-import net.minecraft.util.io.netty.channel.ChannelFuture;
-import net.minecraft.util.io.netty.channel.ChannelHandler;
+import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelHandler;
 
 import com.google.common.collect.Lists;
 
