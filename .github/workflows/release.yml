@@ -85,45 +85,25 @@ jobs:
           java-version: "8"
           cache: maven
 
-      # Maven 3.6.3 is needed for the legacy build's HTTP repositories.
       - name: Set up Maven
         uses: stCarolas/setup-maven@v5
         with:
           maven-version: 3.6.3
 
-      - name: Check out HaswellCore
-        uses: actions/checkout@v5
-        with:
-          repository: Max-Haswell/HaswellCore
-          ref: arena/26aeb1cc-crucible-haswell
-          path: haswellcore
-          persist-credentials: false
-
-      - name: Build HaswellCore compile artifact
-        working-directory: haswellcore
-        shell: bash
+      - name: Download stable HaswellCore server JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set +e
-          ./gradlew setupHaswellCore buildPackages --no-daemon > core-build.log 2>&1
-          result=$?
-          tail -n 100 core-build.log >> "$GITHUB_STEP_SUMMARY"
-          if [ "$result" -ne 0 ]; then
-            diagnostic=$(grep -E 'FAILURE:|What went wrong:|Could not|Exception|error:' core-build.log | tail -n 12 | tr '\n' ' ' | cut -c1-1000)
-            if [ -z "$diagnostic" ]; then
-              diagnostic=$(tail -n 12 core-build.log | tr '\n' ' ' | cut -c1-1000)
-            fi
-            echo "::error file=haswellcore/build.gradle.kts,line=1::$diagnostic"
-            exit "$result"
-          fi
+          mkdir -p haswellcore
+          gh release download --repo Max-Haswell/HaswellCore --pattern 'HaswellCore-1.7.10-v*.jar' --dir haswellcore
 
       - name: Install HaswellCore and BukkitExecutors into Maven cache
         shell: bash
         run: |
           set -euo pipefail
-          core_jar=$(find haswellcore/build -type f -name '*.jar' ! -name '*javadoc*' ! -path '*/libraries/*' | sort | head -n 1)
+          core_jar=$(find haswellcore -maxdepth 1 -type f -name 'HaswellCore-1.7.10-v*.jar' | sort | tail -n 1)
           if [ -z "$core_jar" ]; then
-            echo "HaswellCore build produced no usable JAR" >&2
-            find haswellcore/build -type f -name '*.jar' -print >&2
+            echo "No stable HaswellCore server JAR downloaded" >&2
             exit 1
           fi
           echo "Using HaswellCore compile artifact: $core_jar"
