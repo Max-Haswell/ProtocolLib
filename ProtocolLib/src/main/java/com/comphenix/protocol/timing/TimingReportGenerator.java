@@ -65,7 +65,11 @@ public class TimingReportGenerator {
 			if (writer != null) {
 				// Don't suppress exceptions
 				writer.flush();
-				Closeables.closeQuietly(writer);
+				try {
+					writer.close();
+				} catch (IOException ignored) {
+					// Preserve the original exception, if any.
+				}
 			}
 		}
 	}

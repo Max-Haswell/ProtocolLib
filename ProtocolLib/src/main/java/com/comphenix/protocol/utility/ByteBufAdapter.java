@@ -19,7 +19,6 @@ import io.netty.buffer.ByteBufAllocator;
 import com.comphenix.protocol.reflect.accessors.Accessors;
 import com.comphenix.protocol.reflect.accessors.FieldAccessor;
 import com.google.common.io.ByteStreams;
-import com.google.common.io.LimitInputStream;
 
 /**
  * Construct a ByteBuf around an input stream and an output stream.
@@ -35,6 +34,7 @@ class ByteBufAdapter extends AbstractByteBuf {
 	// For modifying the reader or writer index
 	private static FieldAccessor READER_INDEX;
 	private static FieldAccessor WRITER_INDEX;
+	private static FieldAccessor REF_CNT;
 	
 	private static final int CAPACITY = Short.MAX_VALUE;
 	
@@ -52,6 +52,9 @@ class ByteBufAdapter extends AbstractByteBuf {
 			if (WRITER_INDEX == null) {
 				WRITER_INDEX = Accessors.getFieldAccessor(AbstractByteBuf.class.getDeclaredField("writerIndex"));
 			}
+			if (REF_CNT == null) {
+				REF_CNT = Accessors.getFieldAccessor(AbstractByteBuf.class.getDeclaredField("refCnt"));
+			}
 		} catch (Exception e) {
 			throw new RuntimeException("Cannot initialize ByteBufAdapter.", e);
 		}
@@ -61,6 +64,7 @@ class ByteBufAdapter extends AbstractByteBuf {
 			READER_INDEX.set(this, Integer.MAX_VALUE);
 		if (output == null)
 			WRITER_INDEX.set(this, Integer.MAX_VALUE);
+		REF_CNT.set(this, 1);
 	}
 
 	/**
@@ -250,13 +254,13 @@ class ByteBufAdapter extends AbstractByteBuf {
 
 	@Override
 	public ByteBuf getBytes(int index, OutputStream dst, int length) throws IOException {
-		ByteStreams.copy(new LimitInputStream(input, length), dst);
+		ByteStreams.copy(ByteStreams.limit(input, length), dst);
 		return this;
 	}
 
 	@Override
 	public int getBytes(int index, GatheringByteChannel out, int length) throws IOException {
-		byte[] data = ByteStreams.toByteArray(new LimitInputStream(input, length));
+		byte[] data = ByteStreams.toByteArray(ByteStreams.limit(input, length));
 		
 		out.write(ByteBuffer.wrap(data));
 		return data.length;
@@ -299,7 +303,7 @@ class ByteBufAdapter extends AbstractByteBuf {
 
 	@Override
 	public int setBytes(int index, InputStream in, int length) throws IOException {
-		LimitInputStream limit = new LimitInputStream(in, length);
+		LimitInputStream limit = ByteStreams.limit(in, length);
 		ByteStreams.copy(limit, output);
 		return length - limit.available();
 	}
@@ -308,10 +312,19 @@ class ByteBufAdapter extends AbstractByteBuf {
 	public int setBytes(int index, ScatteringByteChannel in, int length) throws IOException {
 		ByteBuffer buffer = ByteBuffer.allocate(length);
 		WritableByteChannel channel = Channels.newChannel(output);
-		
-		int count = in.read(buffer);
-		channel.write(buffer);
-		return count;
+		int total = 0;
+		while (buffer.hasRemaining()) {
+			int count = in.read(buffer);
+			if (count <= 0) {
+				break;
+			}
+			total += count;
+		}
+		buffer.flip();
+		while (buffer.hasRemaining()) {
+			channel.write(buffer);
+		}
+		return total;
 	}
 
 	@Override
