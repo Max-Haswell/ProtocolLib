@@ -100,9 +100,7 @@ jobs:
               "### Установка",
               "",
               f"1. Скачайте `ProtocolLib-v{os.environ['VERSION']}.jar` из раздела Assets.",
-              "",
               "2. Поместите файл в папку `plugins/` вашего сервера.",
-              "",
               "3. Удалите предыдущую версию ProtocolLib, если она имеется.",
           ]
           print("notes<<RELEASE_NOTES_EOF")
