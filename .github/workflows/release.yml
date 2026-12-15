@@ -157,6 +157,9 @@ jobs:
           mvn --batch-mode --file ProtocolLib/pom.xml clean verify > build.log 2>&1
           result=$?
           tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY"
+          if [ -d ProtocolLib/target/surefire-reports ]; then
+            find ProtocolLib/target/surefire-reports -type f -name '*.txt' -maxdepth 1 -print -exec tail -n 100 {} \; >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ "$result" -ne 0 ]; then
             details=$(grep -A3 -B1 -E 'error:|symbol:|location:' build.log | tail -n 40 || true)
             if [ -n "$details" ]; then

@@ -19,7 +19,7 @@ public class WrappedChatComponentTest {
 		try {
 			Class.forName("net.minecraft.server.v1_7_R4.ChatComponentText");
 		} catch (ClassNotFoundException unavailableServerRuntime) {
-			Assume.assumeTrue("Minecraft server runtime is not on the test classpath", false);
+			Assume.assumeTrue(false);
 		}
 		WrappedChatComponent test = WrappedChatComponent.fromText("Hello.");
 		String json = test.getJson();
