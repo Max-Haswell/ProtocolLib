@@ -77,6 +77,34 @@ jobs:
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          VERSION="$version" VERSION_RANGE="$BEFORE..$GITHUB_SHA" python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, subprocess
+          commits = subprocess.check_output(
+              ["git", "log", "--no-merges", "--format=%s%x09%h", os.environ["VERSION_RANGE"]],
+              text=True,
+          ).splitlines()
+          lines = [
+              "## Внесённые изменения",
+              "",
+              "| # | Описание изменения | Коммит |",
+              "|---:|---|---|",
+          ]
+          for index, entry in enumerate(commits, 1):
+              subject, commit = entry.rsplit("\t", 1)
+              subject = subject.replace("|", "\\|")
+              lines.append(f"| {index} | {subject} | [`{commit}`](https://github.com/{os.environ['GITHUB_REPOSITORY']}/commit/{commit}) |")
+          lines += [
+              "",
+              "## Установка",
+              "",
+              f"1. Скачайте `ProtocolLib-v,{os.environ['VERSION']}.jar` из раздела Assets.",
+              "2. Поместите файл в папку `plugins/` вашего сервера.",
+              "3. Удалите предыдущую версию ProtocolLib, если она имеется.",
+          ]
+          print("notes<<RELEASE_NOTES_EOF")
+          print("\n".join(lines))
+          print("RELEASE_NOTES_EOF")
+          PY
 
       - name: Set up Java 8
         uses: actions/setup-java@v5
@@ -173,11 +201,17 @@ jobs:
             exit "$result"
           fi
 
+      - name: Name release JAR
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: cp ProtocolLib/target/ProtocolLib-Legacy.jar "ProtocolLib/target/ProtocolLib-v,$VERSION.jar"
+
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
           name: ProtocolLib-${{ steps.version.outputs.version }}
-          path: ProtocolLib/target/ProtocolLib-Legacy.jar
+          path: ProtocolLib/target/ProtocolLib-v,${{ steps.version.outputs.version }}.jar
           if-no-files-found: error
           retention-days: 30
 
@@ -185,8 +219,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
+          name: ProtocolLib v${{ steps.version.outputs.version }}
           target_commitish: ${{ steps.version.outputs.commit }}
           prerelease: false
           make_latest: true
-          generate_release_notes: true
-          files: ProtocolLib/target/ProtocolLib-Legacy.jar
+          generate_release_notes: false
+          body: ${{ steps.version.outputs.notes }}
+          files: ProtocolLib/target/ProtocolLib-v,${{ steps.version.outputs.version }}.jar
