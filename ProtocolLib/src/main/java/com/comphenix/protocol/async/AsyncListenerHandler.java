@@ -412,6 +412,14 @@ public class AsyncListenerHandler {
 	 * @return TRUE if the synchronized processing was successfully started, FALSE if it's already running.
 	 * @throws IllegalStateException If we couldn't start the underlying task.
 	 */
+	static long calculateStopTime(long now, long time, TimeUnit unit) {
+		return now + unit.toNanos(time);
+	}
+
+	static boolean hasTimeLimitElapsed(long currentTime, long stopTime) {
+		return currentTime - stopTime >= 0;
+	}
+
 	public synchronized boolean syncStart(final long time, final TimeUnit unit) {
 		if (time <= 0)
 			throw new IllegalArgumentException("Time must be greater than zero.");
@@ -427,7 +435,7 @@ public class AsyncListenerHandler {
 			syncTask = filterManager.getScheduler().scheduleSyncRepeatingTask(getPlugin(), new Runnable() {
 				@Override
 				public void run() {
-					long stopTime = System.nanoTime() + unit.convert(time, TimeUnit.NANOSECONDS);
+					long stopTime = calculateStopTime(System.nanoTime(), time, unit);
 					
 					while (!cancelled) {
 						PacketEvent packet = queuedPackets.poll();
@@ -446,7 +454,7 @@ public class AsyncListenerHandler {
 						}
 						
 						// Check time here, ensuring that we at least process one packet
-						if (System.nanoTime() < stopTime)
+						if (hasTimeLimitElapsed(System.nanoTime(), stopTime))
 							break;
 					}
 				}
