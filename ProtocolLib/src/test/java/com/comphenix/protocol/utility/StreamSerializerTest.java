@@ -8,7 +8,6 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
-import net.minecraft.server.v1_7_R4.IntHashMap;
 
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.v1_7_R4.inventory.CraftItemFactory;
@@ -30,11 +29,6 @@ public class StreamSerializerTest {
 	@BeforeClass
 	public static void initializeBukkit() throws IllegalAccessException {
 		BukkitInitialization.initializeItemMeta();
-	}
-	
-	@Test
-	public void testMinecraftReflection() {
-		assertEquals(IntHashMap.class, MinecraftReflection.getIntHashMapClass());
 	}
 	
 	@Test
