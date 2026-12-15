@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -529,8 +530,15 @@ class CommandPacket extends CommandBase {
 		return listener;
 	}
 	
+	static String normalizeSubCommand(String text) {
+		if (text == null || text.trim().length() == 0) {
+			throw new IllegalArgumentException("Specify a subcommand: add, remove, names, or page.");
+		}
+		return text.toLowerCase(Locale.ROOT);
+	}
+
 	private SubCommand parseCommand(Deque<String> arguments) {
-		String text = arguments.poll().toLowerCase();
+		String text = normalizeSubCommand(arguments.poll());
 		
 		// Parse this too
 		if ("add".startsWith(text))
@@ -542,6 +550,6 @@ class CommandPacket extends CommandBase {
 		else if ("page".startsWith(text)) 
 			return SubCommand.PAGE;
 		else
-			throw new IllegalArgumentException(text + " is not a valid sub command. Must be add or remove.");
+			throw new IllegalArgumentException(text + " is not a valid sub command. Must be add, remove, names, or page.");
 	}
 }
