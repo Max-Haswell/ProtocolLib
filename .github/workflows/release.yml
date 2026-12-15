@@ -84,21 +84,27 @@ jobs:
               text=True,
           ).splitlines()
           lines = [
-              "**Внесённые изменения**",
+              "### Внесённые изменения",
               "",
               "| # | Описание изменения | Коммит |",
+              "",
               "|---:|---|---|",
+              "",
           ]
           for index, entry in enumerate(commits, 1):
               subject, commit = entry.rsplit("\t", 1)
               subject = subject.replace("|", "\\|")
               lines.append(f"| {index} | {subject} | [`{commit}`](https://github.com/{os.environ['GITHUB_REPOSITORY']}/commit/{commit}) |")
+              lines.append("")
           lines += [
+              "---",
               "",
-              "**Установка**",
+              "### Установка",
               "",
               f"1. Скачайте `ProtocolLib-v{os.environ['VERSION']}.jar` из раздела Assets.",
+              "",
               "2. Поместите файл в папку `plugins/` вашего сервера.",
+              "",
               "3. Удалите предыдущую версию ProtocolLib, если она имеется.",
           ]
           print("notes<<RELEASE_NOTES_EOF")
