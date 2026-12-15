@@ -229,7 +229,7 @@ public class ExpireHashMap<K, V> {
 		long currentTime = ticker.read();
 		
 		// Remove expired entries
-		while (expireQueue.size() > 0 && expireQueue.peek().expireTime <= currentTime) {
+		while (expireQueue.size() > 0 && currentTime - expireQueue.peek().expireTime >= 0) {
 			ExpireEntry entry = expireQueue.poll();
 
 			if (entry == keyLookup.get(entry.expireKey)) {
