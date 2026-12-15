@@ -56,7 +56,8 @@ public class SimpleCraftBukkitITCase {
 		setupPlugins();
 
 		try {
-			org.bukkit.craftbukkit.Main.main(new String[0]);
+			Class<?> serverMain = Class.forName("org.bukkit.craftbukkit.Main");
+			serverMain.getMethod("main", String[].class).invoke(null, new Object[] { new String[0] });
 		} finally {
 			System.out.println("Current class loader: " + Thread.currentThread().getContextClassLoader());
 			System.out.println("Loader of SimpleLogger: " + SimpleLogger.class.getClassLoader());
@@ -125,7 +126,7 @@ public class SimpleCraftBukkitITCase {
 		
 		// Copy the ProtocolLib plugin to the server
 		if (pluginDirectory.exists()) {
-			Files.deleteDirectoryContents(pluginDirectory);
+			deleteDirectoryContents(pluginDirectory);
 		}
 			
 		pluginDirectory.mkdirs();
@@ -134,6 +135,21 @@ public class SimpleCraftBukkitITCase {
 		Files.copy(bestFile, destination);
 	}
 	
+	private static void deleteDirectoryContents(File directory) throws IOException {
+		File[] children = directory.listFiles();
+		if (children == null) {
+			return;
+		}
+		for (File child : children) {
+			if (child.isDirectory()) {
+				deleteDirectoryContents(child);
+			}
+			if (!child.delete()) {
+				throw new IOException("Unable to delete " + child);
+			}
+		}
+	}
+
 	/**
 	 * Load a specific fake plugin.
 	 * @param plugin - the plugin to load.
