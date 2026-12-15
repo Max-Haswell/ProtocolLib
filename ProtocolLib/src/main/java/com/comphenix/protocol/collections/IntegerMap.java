@@ -65,6 +65,12 @@ public class IntegerMap<T> {
 	 * @return The old associated value, or NULL.
 	 */
 	public T remove(int key) {
+		if (key < 0) {
+			throw new IllegalArgumentException("Negative key values are not permitted.");
+		}
+		if (key >= array.length) {
+			return null;
+		}
 		T old = array[key];
 		array[key] = null;
 		
@@ -87,7 +93,7 @@ public class IntegerMap<T> {
 			return;
 		
 		while (newLength <= key) {
-			int next = newLength * 2;
+			int next = newLength == 0 ? 1 : newLength * 2;
 			// Handle overflow
 			newLength = next > newLength ? next : Integer.MAX_VALUE;
 		}
