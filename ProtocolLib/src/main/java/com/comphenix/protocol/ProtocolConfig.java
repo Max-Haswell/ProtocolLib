@@ -20,6 +20,7 @@ package com.comphenix.protocol;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 
 import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.ConfigurationSection;
@@ -420,11 +421,15 @@ public class ProtocolConfig {
 		// Default hook if nothing has been set
 		PlayerInjectHooks hook = getDefaultMethod();
 		
-		if (text != null) 
-			hook = PlayerInjectHooks.valueOf(text.toUpperCase().replace(" ", "_"));
+		if (text != null)
+			hook = PlayerInjectHooks.valueOf(normalizeInjectionMethod(text));
 		return hook;
 	}
 	
+	static String normalizeInjectionMethod(String text) {
+		return text.toUpperCase(Locale.ROOT).replace(" ", "_");
+	}
+
 	/**
 	 * Set the starting injection method to use.
 	 * @return Injection method.
