@@ -95,7 +95,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p haswellcore
-          gh release download --repo Max-Haswell/HaswellCore --pattern 'HaswellCore-1.7.10-v*.jar' --dir haswellcore
+          gh release download --repo Max-Haswell/HaswellCore --pattern 'HaswellCore-1.7.10-v*.jar' --pattern 'HaswellCore-libraries.zip' --dir haswellcore
+          unzip -q haswellcore/HaswellCore-libraries.zip -d haswellcore/libraries
 
       - name: Install HaswellCore and BukkitExecutors into Maven cache
         shell: bash
@@ -113,6 +114,12 @@ jobs:
           install_core org.spigotmc spigot-api 1.7.10-R0.1-SNAPSHOT
           install_core org.spigotmc spigot 1.7.10-R0.1-SNAPSHOT
           install_core org.bukkit craftbukkit 1.7.2-R0.2
+          server_classes=$(find haswellcore/libraries -type f -name 'server-1.7.10.jar' | head -n 1)
+          if [ -z "$server_classes" ]; then
+            echo "HaswellCore libraries archive does not contain net.minecraft:server:1.7.10" >&2
+            exit 1
+          fi
+          mvn --batch-mode org.apache.maven.plugins:maven-install-plugin:2.5.2:install-file -Dfile="$server_classes" -DgroupId=net.minecraft -DartifactId=server -Dversion=1.7.10 -Dpackaging=jar -DgeneratePom=true
 
           git clone https://github.com/aadnk/BukkitExecutors.git /tmp/BukkitExecutors
           git -C /tmp/BukkitExecutors checkout 63e7c3bb674bee3767e5dadacbcdd80292a959e2
