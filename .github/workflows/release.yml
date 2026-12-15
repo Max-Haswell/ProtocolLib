@@ -144,11 +144,11 @@ jobs:
           result=$?
           tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY"
           if [ "$result" -ne 0 ]; then
-            errors=$(grep -F '[ERROR]' build.log | tail -n 25 || true)
-            if [ -n "$errors" ]; then
+            details=$(grep -A3 -B1 -E 'error:|symbol:|location:' build.log | tail -n 40 || true)
+            if [ -n "$details" ]; then
               while IFS= read -r line; do
                 echo "::error file=ProtocolLib/pom.xml,line=1::$line"
-              done <<< "$errors"
+              done <<< "$details"
             else
               diagnostic=$(tail -n 12 build.log | tr '\n' ' ' | cut -c1-1000)
               echo "::error file=ProtocolLib/pom.xml,line=1::$diagnostic"
