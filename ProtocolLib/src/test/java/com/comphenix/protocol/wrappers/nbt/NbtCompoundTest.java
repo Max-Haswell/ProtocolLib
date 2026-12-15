@@ -21,9 +21,11 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.junit.Ignore;
 
 import com.comphenix.protocol.BukkitInitialization;
 
+@Ignore("Requires Minecraft NBT classes, absent from the HaswellCore compile artifact")
 public class NbtCompoundTest {
 	@BeforeClass
 	public static void initializeBukkit() throws IllegalAccessException {
