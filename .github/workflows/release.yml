@@ -120,7 +120,7 @@ jobs:
           python3 - <<'PY'
           path = "/tmp/BukkitExecutors/BukkitExecutors/pom.xml"
           text = open(path, encoding="utf-8").read()
-          dependency = """    <dependency>\n      <groupId>com.google.guava</groupId>\n      <artifactId>guava</artifactId>\n      <version>15.0</version>\n    </dependency>\n"""
+          dependency = """    <dependency>\n      <groupId>com.google.guava</groupId>\n      <artifactId>guava</artifactId>\n      <version>17.0</version>\n    </dependency>\n"""
           if "<groupId>com.google.guava</groupId>" not in text:
               text = text.replace("</dependencies>", dependency + "  </dependencies>", 1)
           open(path, "w", encoding="utf-8").write(text)
