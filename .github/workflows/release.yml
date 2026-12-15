@@ -28,7 +28,6 @@ jobs:
         shell: bash
         env:
           BEFORE: ${{ github.event.before }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [[ "$BEFORE" =~ ^0+$ ]]; then
@@ -86,12 +85,53 @@ jobs:
           java-version: "8"
           cache: maven
 
-      # Maven 3.6.3 is used because this legacy project depends on HTTP-only
-      # repositories. Maven 3.8+ blocks those repositories by default.
+      # Maven 3.6.3 is needed for the legacy build's HTTP repositories.
       - name: Set up Maven
         uses: stCarolas/setup-maven@v5
         with:
           maven-version: 3.6.3
+
+      - name: Check out HaswellCore
+        uses: actions/checkout@v5
+        with:
+          repository: Max-Haswell/HaswellCore
+          ref: arena/26aeb1cc-crucible-haswell
+          path: haswellcore
+          persist-credentials: false
+
+      - name: Build HaswellCore compile artifact
+        working-directory: haswellcore
+        run: ./gradlew setupHaswellCore buildPackages --no-daemon
+
+      - name: Install HaswellCore and BukkitExecutors into Maven cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          core_jar=$(find haswellcore/build -type f -name '*.jar' ! -name '*javadoc*' ! -path '*/libraries/*' | sort | head -n 1)
+          if [ -z "$core_jar" ]; then
+            echo "HaswellCore build produced no usable JAR" >&2
+            find haswellcore/build -type f -name '*.jar' -print >&2
+            exit 1
+          fi
+          echo "Using HaswellCore compile artifact: $core_jar"
+          install_core() {
+            mvn --batch-mode org.apache.maven.plugins:maven-install-plugin:2.5.2:install-file -Dfile="$core_jar" -DgroupId="$1" -DartifactId="$2" -Dversion="$3" -Dpackaging=jar -DgeneratePom=true
+          }
+          install_core org.spigotmc spigot-api 1.7.10-R0.1-SNAPSHOT
+          install_core org.spigotmc spigot 1.7.10-R0.1-SNAPSHOT
+          install_core org.bukkit craftbukkit 1.7.2-R0.2
+
+          git clone https://github.com/aadnk/BukkitExecutors.git /tmp/BukkitExecutors
+          git -C /tmp/BukkitExecutors checkout 63e7c3bb674bee3767e5dadacbcdd80292a959e2
+          python3 - <<'PY'
+          path = "/tmp/BukkitExecutors/BukkitExecutors/pom.xml"
+          text = open(path, encoding="utf-8").read()
+          dependency = """    <dependency>\n      <groupId>com.google.guava</groupId>\n      <artifactId>guava</artifactId>\n      <version>17.0</version>\n    </dependency>\n"""
+          if "<groupId>com.google.guava</groupId>" not in text:
+              text = text.replace("</dependencies>", dependency + "  </dependencies>", 1)
+          open(path, "w", encoding="utf-8").write(text)
+          PY
+          mvn --batch-mode --file /tmp/BukkitExecutors/BukkitExecutors/pom.xml clean install -Dmaven.test.skip=true
 
       - name: Build and run tests
         shell: bash
