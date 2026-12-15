@@ -141,7 +141,17 @@ jobs:
               raise SystemExit("BukkitExecutors compatibility patch did not match expected source")
           open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
           PY
-          mvn --batch-mode --file /tmp/BukkitExecutors/BukkitExecutors/pom.xml clean install -Dmaven.test.skip=true
+          set +e
+          mvn --batch-mode --file /tmp/BukkitExecutors/BukkitExecutors/pom.xml clean install -Dmaven.test.skip=true > executor-build.log 2>&1
+          result=$?
+          if [ "$result" -ne 0 ]; then
+            details=$(grep -A3 -B1 -E 'error:|symbol:|location:|BUILD FAILURE|Could not' executor-build.log | tail -n 30 || true)
+            while IFS= read -r line; do
+              echo "::error file=/tmp/BukkitExecutors/BukkitExecutors/pom.xml,line=1::$line"
+            done <<< "$details"
+            tail -n 60 executor-build.log >> "$GITHUB_STEP_SUMMARY"
+            exit "$result"
+          fi
 
       - name: Build and run tests
         shell: bash
