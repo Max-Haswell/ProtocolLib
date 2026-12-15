@@ -97,7 +97,7 @@ jobs:
               "",
               "## Установка",
               "",
-              f"1. Скачайте `ProtocolLib-v,{os.environ['VERSION']}.jar` из раздела Assets.",
+              f"1. Скачайте `ProtocolLib-v{os.environ['VERSION']}.jar` из раздела Assets.",
               "2. Поместите файл в папку `plugins/` вашего сервера.",
               "3. Удалите предыдущую версию ProtocolLib, если она имеется.",
           ]
@@ -205,13 +205,13 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: cp ProtocolLib/target/ProtocolLib-Legacy.jar "ProtocolLib/target/ProtocolLib-v,$VERSION.jar"
+        run: cp ProtocolLib/target/ProtocolLib-Legacy.jar "ProtocolLib/target/ProtocolLib-v$VERSION.jar"
 
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
           name: ProtocolLib-${{ steps.version.outputs.version }}
-          path: ProtocolLib/target/ProtocolLib-v,${{ steps.version.outputs.version }}.jar
+          path: ProtocolLib/target/ProtocolLib-v${{ steps.version.outputs.version }}.jar
           if-no-files-found: error
           retention-days: 30
 
@@ -225,4 +225,4 @@ jobs:
           make_latest: true
           generate_release_notes: false
           body: ${{ steps.version.outputs.notes }}
-          files: ProtocolLib/target/ProtocolLib-v,${{ steps.version.outputs.version }}.jar
+          files: ProtocolLib/target/ProtocolLib-v${{ steps.version.outputs.version }}.jar
