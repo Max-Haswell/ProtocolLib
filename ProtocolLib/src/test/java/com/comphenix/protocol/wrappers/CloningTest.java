@@ -5,10 +5,12 @@ import static org.junit.Assert.assertEquals;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.Assume;
+import org.junit.Ignore;
 
 import com.comphenix.protocol.BukkitInitialization;
 import com.comphenix.protocol.reflect.cloning.AggregateCloner;
 
+@Ignore("Requires a full CraftBukkit runtime, absent from the HaswellCore compile artifact")
 public class CloningTest {
 	@BeforeClass
 	public static void initializeBukkit() throws IllegalAccessException {

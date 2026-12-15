@@ -5,9 +5,11 @@ import static org.junit.Assert.assertNotNull;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.Assume;
+import org.junit.Ignore;
 
 import com.comphenix.protocol.BukkitInitialization;
 
+@Ignore("Requires a full CraftBukkit runtime, absent from the HaswellCore compile artifact")
 public class WrappedChatComponentTest {
 	@BeforeClass
 	public static void initializeBukkit() throws IllegalAccessException {
