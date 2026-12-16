@@ -17,8 +17,11 @@
 
 package com.comphenix.protocol;
 
+import java.io.BufferedReader;
 import java.io.File;
-import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.URL;
+import java.net.URLConnection;
 import java.util.Set;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -45,7 +48,6 @@ import com.comphenix.protocol.injector.DelayedSingleTask;
 import com.comphenix.protocol.injector.InternalManager;
 import com.comphenix.protocol.injector.PacketFilterManager;
 import com.comphenix.protocol.injector.PacketFilterManager.PlayerInjectHooks;
-import com.comphenix.protocol.metrics.Statistics;
 import com.comphenix.protocol.reflect.compiler.BackgroundCompiler;
 import com.comphenix.protocol.utility.ChatExtensions;
 import com.comphenix.protocol.utility.EnhancerFactory;
@@ -69,15 +71,11 @@ public class ProtocolLibrary extends JavaPlugin {
 	public static final ReportType REPORT_PLUGIN_LOAD_ERROR = new ReportType("Cannot load ProtocolLib.");
 	public static final ReportType REPORT_PLUGIN_ENABLE_ERROR = new ReportType("Cannot enable ProtocolLib.");
 
-	public static final ReportType REPORT_METRICS_IO_ERROR = new ReportType("Unable to enable metrics due to network problems.");
-	public static final ReportType REPORT_METRICS_GENERIC_ERROR = new ReportType("Unable to enable metrics due to network problems.");
-
 	public static final ReportType REPORT_CANNOT_PARSE_MINECRAFT_VERSION = new ReportType("Unable to retrieve current Minecraft version. Assuming %s");
 	public static final ReportType REPORT_CANNOT_DETECT_CONFLICTING_PLUGINS = new ReportType("Unable to detect conflicting plugin versions.");
 	public static final ReportType REPORT_CANNOT_REGISTER_COMMAND = new ReportType("Cannot register command %s: %s");
 
 	public static final ReportType REPORT_CANNOT_CREATE_TIMEOUT_TASK = new ReportType("Unable to create packet timeout task.");
-	public static final ReportType REPORT_CANNOT_UPDATE_PLUGIN = new ReportType("Cannot perform automatic updates.");
 
 	/**
 	 * The minimum version ProtocolLib has been tested with.
@@ -101,11 +99,6 @@ public class ProtocolLibrary extends JavaPlugin {
 		PROTOCOL
 	}
 
-	/**
-	 * The number of milliseconds per second.
-	 */
-	static final long MILLI_PER_SECOND = 1000;
-
 	private static final String PERMISSION_INFO = "protocol.info";
 
 	// There should only be one protocol manager, so we'll make it static
@@ -116,9 +109,6 @@ public class ProtocolLibrary extends JavaPlugin {
 
 	// Strongly typed configuration
 	private static ProtocolConfig config;
-
-	// Metrics and statistics
-	private Statistics statistics;
 
 	// Executors
 	private static ListeningScheduledExecutorService executorAsync;
@@ -169,6 +159,7 @@ public class ProtocolLibrary extends JavaPlugin {
 		reporter = getFilteredReporter(detailedReporter);
 
 		try {
+			installLocalizedDefaultConfig();
 			config = new ProtocolConfig(this);
 		} catch (Exception e) {
 			reporter.reportWarning(this, Report.newBuilder(REPORT_CANNOT_LOAD_CONFIG).error(e));
@@ -377,9 +368,9 @@ public class ProtocolLibrary extends JavaPlugin {
 			// Player login and logout events
 			protocolManager.registerEvents(manager, this);
 
-			// Worker that ensures that async packets are eventually sent
-			// It also performs the update check.
+			// Worker that ensures that async packets are eventually sent.
 			createPacketTask(server);
+			checkForUpdatesAfterStartup(server);
 
 		} catch (OutOfMemoryError e) {
 			throw e;
@@ -391,20 +382,61 @@ public class ProtocolLibrary extends JavaPlugin {
 			return;
 		}
 
-		// Try to enable statistics
-		try {
-			if (config.isMetricsEnabled()) {
-				statistics = new Statistics(this);
-			}
-		} catch (OutOfMemoryError e) {
-			throw e;
-		} catch (ThreadDeath e) {
-			throw e;
-		} catch (IOException e) {
-			reporter.reportDetailed(this, Report.newBuilder(REPORT_METRICS_IO_ERROR).error(e).callerParam(statistics));
-		} catch (Throwable e) {
-			reporter.reportDetailed(this, Report.newBuilder(REPORT_METRICS_GENERIC_ERROR).error(e).callerParam(statistics));
+	}
+
+	private void installLocalizedDefaultConfig() {
+		File configFile = new File(getDataFolder(), "config.yml");
+		if (configFile.exists()) {
+			return;
 		}
+		String language = System.getProperty("haswellcore.language", "en");
+		String resource = "ru".equalsIgnoreCase(language) ? "config_ru.yml" : "config.yml";
+		saveResource(resource, false);
+	}
+
+	private void checkForUpdatesAfterStartup(Server server) {
+		server.getScheduler().runTaskLaterAsynchronously(this, new Runnable() {
+			@Override
+			public void run() {
+				try {
+					URLConnection connection = new URL("https://api.github.com/repos/Max-Haswell/ProtocolLib/releases/latest").openConnection();
+					connection.setConnectTimeout(5000);
+					connection.setReadTimeout(5000);
+					connection.setRequestProperty("User-Agent", "ProtocolLib update checker");
+					BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"));
+					String line;
+					String tag = null;
+					while ((line = reader.readLine()) != null) {
+						Matcher matcher = Pattern.compile("\"tag_name\"\\s*:\\s*\"([^\"]+)\"").matcher(line);
+						if (matcher.find()) {
+							tag = matcher.group(1).replaceFirst("^[vV]", "");
+							break;
+						}
+					}
+					reader.close();
+					if (tag != null && compareReleaseVersions(tag, getDescription().getVersion()) > 0) {
+						logger.warning("A new ProtocolLib release is available: " + tag + ". Download: https://github.com/Max-Haswell/ProtocolLib/releases");
+					}
+				} catch (Exception ignored) {
+					// Update checks are best-effort and must not interfere with server startup.
+				}
+			}
+		}, 1200L);
+	}
+
+	private static int compareReleaseVersions(String first, String second) {
+		String[] left = first.split("[.-]");
+		String[] right = second.replaceFirst("^[vV]", "").split("[.-]");
+		for (int i = 0; i < Math.max(left.length, right.length); i++) {
+			int a = i < left.length ? parseVersionPart(left[i]) : 0;
+			int b = i < right.length ? parseVersionPart(right[i]) : 0;
+			if (a != b) return a < b ? -1 : 1;
+		}
+		return 0;
+	}
+
+	private static int parseVersionPart(String value) {
+		try { return Integer.parseInt(value); } catch (NumberFormatException ignored) { return 0; }
 	}
 
 	// Used to check Minecraft version
@@ -585,8 +617,6 @@ public class ProtocolLibrary extends JavaPlugin {
 		if (unhookTask != null)
 			unhookTask.close();
 		protocolManager = null;
-		statistics = null;
-
 		// To clean up global parameters
 		reporter = new BasicErrorReporter();
 	}
@@ -635,17 +665,6 @@ public class ProtocolLibrary extends JavaPlugin {
 	 */
 	public static ProtocolManager getProtocolManager() {
 		return protocolManager;
-	}
-
-	/**
-	 * Retrieve the metrics instance used to measure users of this library.
-	 * <p>
-	 * Note that this method may return NULL when the server is reloading or shutting down. It is also
-	 * NULL if metrics has been disabled.
-	 * @return Metrics instance container.
-	 */
-	public Statistics getStatistics() {
-		return statistics;
 	}
 
 	/**

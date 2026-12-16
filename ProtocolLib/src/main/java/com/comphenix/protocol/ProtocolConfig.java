@@ -18,7 +18,6 @@
 package com.comphenix.protocol;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 
@@ -27,10 +26,8 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.plugin.Plugin;
 
 import com.comphenix.protocol.injector.PacketFilterManager.PlayerInjectHooks;
-import com.google.common.base.Charsets;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
-import com.google.common.io.Files;
 
 /**
  * Represents the configuration of ProtocolLib.
@@ -38,12 +35,7 @@ import com.google.common.io.Files;
  * @author Kristian
  */
 public class ProtocolConfig {
-	private static final String LAST_UPDATE_FILE = "lastupdate";
-	
 	private static final String SECTION_GLOBAL = "global";
-	private static final String SECTION_AUTOUPDATER = "auto updater";
-	
-	private static final String METRICS_ENABLED = "metrics";
 	
 	private static final String IGNORE_VERSION_CHECK = "ignore version check";	
 	private static final String BACKGROUND_COMPILER_ENABLED = "background compiler";
@@ -55,24 +47,12 @@ public class ProtocolConfig {
 	private static final String SCRIPT_ENGINE_NAME = "script engine";
 	private static final String SUPPRESSED_REPORTS = "suppressed reports";
 	
-	private static final String UPDATER_NOTIFY = "notify";
-	private static final String UPDATER_DOWNLAD = "download";
-	private static final String UPDATER_DELAY = "delay";
-	
-	// Defaults
-	private static final long DEFAULT_UPDATER_DELAY = 43200;
-	
 	private Plugin plugin;
 	private Configuration config;
 	private boolean loadingSections;
 	
 	private ConfigurationSection global;
-	private ConfigurationSection updater;
-	
-	// Last update time
-	private long lastUpdateTime;
 	private boolean configChanged;
-	private boolean valuesChanged;
 	
 	// Modifications
 	private int modCount;
@@ -92,60 +72,16 @@ public class ProtocolConfig {
 	public void reloadConfig() {
 		// Reset
 		configChanged = false;
-		valuesChanged = false;
 		modCount++;
 		
 		this.config = plugin.getConfig();
-		this.lastUpdateTime = loadLastUpdate();
 		loadSections(!loadingSections);
-	}
-	
-	/**
-	 * Load the last update time stamp from the file system.
-	 * @return Last update time stamp.
-	 */
-	private long loadLastUpdate() {
-		File dataFile = getLastUpdateFile();
-		
-		if (dataFile.exists()) {
-			try {
-				return Long.parseLong(Files.toString(dataFile, Charsets.UTF_8));
-			} catch (NumberFormatException e) {
-				plugin.getLogger().warning("Cannot parse " + dataFile + " as a number.");
-			} catch (IOException e) {
-				plugin.getLogger().warning("Cannot read " + dataFile);
-			}
+
+		// Remove the obsolete update-check timestamp from older installations.
+		File obsoleteTimestamp = new File(plugin.getDataFolder(), "lastupdate");
+		if (obsoleteTimestamp.exists()) {
+			obsoleteTimestamp.delete();
 		}
-		// Default last update
-		return 0;
-	}
-	
-	/**
-	 * Store the given time stamp.
-	 * @param value - time stamp to store.
-	 */
-	private void saveLastUpdate(long value) {
-		File dataFile = getLastUpdateFile();
-	
-		// The data folder must exist
-		dataFile.getParentFile().mkdirs();
-		
-		if (dataFile.exists())
-			dataFile.delete();
-		
-		try {
-			Files.write(Long.toString(value), dataFile, Charsets.UTF_8);
-		} catch (IOException e) {
-			throw new RuntimeException("Cannot write " + dataFile, e);
-		}
-	}
-	
-	/**
-	 * Retrieve the file that is used to store the update time stamp.
-	 * @return File storing the update time stamp.
-	 */
-	private File getLastUpdateFile() {
-		return new File(plugin.getDataFolder(), LAST_UPDATE_FILE);
 	}
 	
 	/**
@@ -156,12 +92,9 @@ public class ProtocolConfig {
 		if (config != null) {
 			global = config.getConfigurationSection(SECTION_GLOBAL);
 		}
-		if (global != null) {
-			updater = global.getConfigurationSection(SECTION_AUTOUPDATER);
-		}
 
 		// Automatically copy defaults
-		if (copyDefaults && (!getFile().exists() || global == null || updater == null)) {
+		if (copyDefaults && (!getFile().exists() || global == null)) {
 			loadingSections = true;
 			
 			if (config != null)
@@ -172,6 +105,25 @@ public class ProtocolConfig {
 			
 			// Inform the user
 			System.out.println("[ProtocolLib] Created default configuration.");
+		}
+
+		// Refresh the section after Bukkit reloads configuration defaults, then remove
+		// settings retained by old versions that sent metrics or configured an updater.
+		this.config = plugin.getConfig();
+		this.global = config.getConfigurationSection(SECTION_GLOBAL);
+		if (global != null) {
+			boolean removedLegacySettings = false;
+			if (global.contains("auto updater")) {
+				global.set("auto updater", null);
+				removedLegacySettings = true;
+			}
+			if (global.contains("metrics")) {
+				global.set("metrics", null);
+				removedLegacySettings = true;
+			}
+			if (removedLegacySettings) {
+				plugin.saveConfig();
+			}
 		}
 	}
 	
@@ -211,40 +163,6 @@ public class ProtocolConfig {
 	}
 	
 	/**
-	 * Retrieve whether or not ProtocolLib should determine if a new version has been released.
-	 * @return TRUE if it should do this automatically, FALSE otherwise.
-	 */
-	public boolean isAutoNotify() {
-		return updater.getBoolean(UPDATER_NOTIFY, true);
-	}
-	
-	/**
-	 * Set whether or not ProtocolLib should determine if a new version has been released.
-	 * @param value - TRUE to do this automatically, FALSE otherwise.
-	 */
-	public void setAutoNotify(boolean value) {
-		setConfig(updater, UPDATER_NOTIFY, value);
-		modCount++;
-	}
-	
-	/**
-	 * Retrieve whether or not ProtocolLib should automatically download the new version.
-	 * @return TRUE if it should, FALSE otherwise.
-	 */
-	public boolean isAutoDownload() {
-		return updater != null && updater.getBoolean(UPDATER_DOWNLAD, true);
-	}
-	
-	/**
-	 * Set whether or not ProtocolLib should automatically download the new version.
-	 * @param value - TRUE if it should. FALSE otherwise.
-	 */
-	public void setAutoDownload(boolean value) {
-		setConfig(updater, UPDATER_DOWNLAD, value);
-		modCount++;
-	}
-	
-	/**
 	 * Determine whether or not debug mode is enabled.
 	 * <p>
 	 * This grants access to the filter command.
@@ -281,29 +199,6 @@ public class ProtocolConfig {
 	}
 
 	/**
-	 * Retrieve the amount of time to wait until checking for a new update.
-	 * @return The amount of time to wait.
-	 */
-	public long getAutoDelay() {
-		// Note that the delay must be greater than 59 seconds
-		return Math.max(updater.getInt(UPDATER_DELAY, 0), DEFAULT_UPDATER_DELAY);
-	}
-	
-	/**
-	 * Set the amount of time to wait until checking for a new update.
-	 * <p>
-	 * This time must be greater than 59 seconds.
-	 * @param delaySeconds - the amount of time to wait.
-	 */
-	public void setAutoDelay(long delaySeconds) {
-		// Silently fix the delay
-		if (delaySeconds < DEFAULT_UPDATER_DELAY)
-			delaySeconds = DEFAULT_UPDATER_DELAY;
-		setConfig(updater, UPDATER_DELAY, delaySeconds);
-		modCount++;
-	}
-	
-	/**
 	 * The version of Minecraft to ignore the built-in safety feature.
 	 * @return The version to ignore ProtocolLib's satefy.
 	 */
@@ -325,26 +220,6 @@ public class ProtocolConfig {
 	}
 	
 	/**
-	 * Retrieve whether or not metrics is enabled.
-	 * @return TRUE if metrics is enabled, FALSE otherwise.
-	 */
-	public boolean isMetricsEnabled() {
-		return global.getBoolean(METRICS_ENABLED, true);
-	}
-	
-	/**
-	 * Set whether or not metrics is enabled.
-	 * <p>
-	 * This setting will take effect next time ProtocolLib is started.
-	 * 
-	 * @param enabled - whether or not metrics is enabled.
-	 */
-	public void setMetricsEnabled(boolean enabled) {
-		setConfig(global, METRICS_ENABLED, enabled);
-		modCount++;
-	}
-	
-	/**
 	 * Retrieve whether or not the background compiler for structure modifiers is enabled or not.
 	 * @return TRUE if it is enabled, FALSE otherwise.
 	 */
@@ -361,26 +236,6 @@ public class ProtocolConfig {
 	public void setBackgroundCompilerEnabled(boolean enabled) {
 		setConfig(global, BACKGROUND_COMPILER_ENABLED, enabled);
 		modCount++;
-	}
-	
-	/**
-	 * Retrieve the last time we updated, in seconds since 1970.01.01 00:00.
-	 * @return Last update time.
-	 */
-	public long getAutoLastTime() {
-		return lastUpdateTime;
-	}
-
-	/**
-	 * Set the last time we updated, in seconds since 1970.01.01 00:00.
-	 * <p>
-	 * Note that this is not considered to modify the configuration, so the modification count 
-	 * will not be incremented.
-	 * @param lastTimeSeconds - new last update time.
-	 */
-	public void setAutoLastTime(long lastTimeSeconds) { 
-		this.valuesChanged = true;
-		this.lastUpdateTime = lastTimeSeconds;
 	}
 	
 	/**
@@ -451,13 +306,7 @@ public class ProtocolConfig {
 	 * Save the current configuration file.
 	 */
 	public void saveAll() {
-		if (valuesChanged)
-			saveLastUpdate(lastUpdateTime);
-		if (configChanged)
-			plugin.saveConfig();
-		
-		// And we're done
-		valuesChanged = false;
+		plugin.saveConfig();
 		configChanged = false;
 	}
 }
