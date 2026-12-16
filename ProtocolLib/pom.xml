@@ -51,7 +51,16 @@
         <filtering>true</filtering>
         <excludes>
           <exclude>**/*.java</exclude>
+          <exclude>config_ru.yml</exclude>
         </excludes>
+      </resource>
+      <!-- Keep Russian YAML comments as UTF-8 bytes; the legacy project encoding is cp1252. -->
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>false</filtering>
+        <includes>
+          <include>config_ru.yml</include>
+        </includes>
       </resource>
     </resources>
 

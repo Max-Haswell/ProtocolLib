@@ -218,6 +218,17 @@ jobs:
             exit "$result"
           fi
 
+      - name: Verify Russian config resource encoding
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("ProtocolLib/target/ProtocolLib-Legacy.jar") as jar:
+              contents = jar.read("config_ru.yml").decode("utf-8", errors="strict")
+          if "Компилировать модификаторы" not in contents or "�" in contents:
+              raise SystemExit("config_ru.yml is missing valid UTF-8 Russian comments")
+          PY
+
       - name: Verify legacy Guava compatibility
         shell: bash
         run: |

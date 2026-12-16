@@ -34,6 +34,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.bukkit.Server;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.PluginManager;
@@ -390,7 +392,18 @@ public class ProtocolLibrary extends JavaPlugin {
 	private void installLocalizedDefaultConfig() throws IOException {
 		File configFile = new File(getDataFolder(), "config.yml");
 		if (configFile.exists()) {
-			return;
+			try {
+				new YamlConfiguration().load(configFile);
+				return;
+			} catch (InvalidConfigurationException e) {
+				File backup = new File(getDataFolder(), "config.yml.invalid");
+				if (!configFile.renameTo(backup)) {
+					throw new IOException("Invalid config.yml and could not preserve it as " + backup, e);
+				}
+				logger.warning("Invalid config.yml was preserved as config.yml.invalid; restoring a clean default.");
+			} catch (IOException e) {
+				throw e;
+			}
 		}
 		String language = System.getProperty("haswellcore.language", "en");
 		String resourceName = "ru".equalsIgnoreCase(language) ? "config_ru.yml" : "config.yml";
