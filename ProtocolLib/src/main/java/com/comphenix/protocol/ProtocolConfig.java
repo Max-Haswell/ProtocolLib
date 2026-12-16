@@ -63,7 +63,17 @@ public class ProtocolConfig {
 	
 	public ProtocolConfig(Plugin plugin, Configuration config) {
 		this.plugin = plugin;
-		reloadConfig();
+		boolean customConfiguration = config != null;
+		this.config = customConfiguration ? config : plugin.getConfig();
+		loadSections(!loadingSections && !customConfiguration);
+		removeObsoleteUpdateTimestamp();
+	}
+
+	private void removeObsoleteUpdateTimestamp() {
+		File obsoleteTimestamp = new File(plugin.getDataFolder(), "lastupdate");
+		if (obsoleteTimestamp.exists()) {
+			obsoleteTimestamp.delete();
+		}
 	}
 	
 	/**
@@ -78,10 +88,7 @@ public class ProtocolConfig {
 		loadSections(!loadingSections);
 
 		// Remove the obsolete update-check timestamp from older installations.
-		File obsoleteTimestamp = new File(plugin.getDataFolder(), "lastupdate");
-		if (obsoleteTimestamp.exists()) {
-			obsoleteTimestamp.delete();
-		}
+		removeObsoleteUpdateTimestamp();
 	}
 	
 	/**
@@ -101,16 +108,15 @@ public class ProtocolConfig {
 				config.options().copyDefaults(true);
 			plugin.saveDefaultConfig();
 			plugin.reloadConfig();
-			loadingSections = false;	
+			loadingSections = false;
+			this.config = plugin.getConfig();
+			this.global = config.getConfigurationSection(SECTION_GLOBAL);
 			
 			// Inform the user
 			System.out.println("[ProtocolLib] Created default configuration.");
 		}
 
-		// Refresh the section after Bukkit reloads configuration defaults, then remove
-		// settings retained by old versions that sent metrics or configured an updater.
-		this.config = plugin.getConfig();
-		this.global = config.getConfigurationSection(SECTION_GLOBAL);
+		// Remove settings retained by old versions that sent metrics or configured an updater.
 		if (global != null) {
 			boolean removedLegacySettings = false;
 			if (global.contains("auto updater")) {
