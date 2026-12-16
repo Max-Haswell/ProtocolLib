@@ -19,6 +19,9 @@ package com.comphenix.protocol;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.URL;
 import java.net.URLConnection;
@@ -384,14 +387,31 @@ public class ProtocolLibrary extends JavaPlugin {
 
 	}
 
-	private void installLocalizedDefaultConfig() {
+	private void installLocalizedDefaultConfig() throws IOException {
 		File configFile = new File(getDataFolder(), "config.yml");
 		if (configFile.exists()) {
 			return;
 		}
 		String language = System.getProperty("haswellcore.language", "en");
-		String resource = "ru".equalsIgnoreCase(language) ? "config_ru.yml" : "config.yml";
-		saveResource(resource, false);
+		String resourceName = "ru".equalsIgnoreCase(language) ? "config_ru.yml" : "config.yml";
+		InputStream input = getResource(resourceName);
+		if (input == null) {
+			throw new IOException("Missing default configuration resource: " + resourceName);
+		}
+		if (!getDataFolder().exists() && !getDataFolder().mkdirs()) {
+			input.close();
+			throw new IOException("Unable to create plugin data folder: " + getDataFolder());
+		}
+		FileOutputStream output = new FileOutputStream(configFile);
+		try {
+			byte[] buffer = new byte[4096];
+			int length;
+			while ((length = input.read(buffer)) != -1) {
+				output.write(buffer, 0, length);
+			}
+		} finally {
+			try { input.close(); } finally { output.close(); }
+		}
 	}
 
 	private void checkForUpdatesAfterStartup(Server server) {
