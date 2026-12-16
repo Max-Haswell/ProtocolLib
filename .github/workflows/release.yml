@@ -98,9 +98,11 @@ jobs:
               "Handle timer wraparound in expiring map": "Исправлен расчёт срока действия записей при переполнении счётчика времени.",
               "Fix synchronous packet processing time budget": "Исправлена конвертация временного лимита и остановка обработки пакетов по истечении бюджета.",
               "Make injection setting parsing locale-independent": "Исправлен разбор настройки способа внедрения при локалях с особыми правилами регистра.",
+              "Restore legacy Guava compatibility": "Восстановлена совместимость планировщика с версией Guava в старых серверах Bukkit.",
               "Fix player map entry iterator semantics": "Исправлены удаление элементов итератором и обновление значения через запись карты игроков.",
               "Fix integer map zero capacity and removal": "Исправлен рост целочисленной карты с нулевой ёмкостью и обработка удаления отсутствующих ключей.",
               "Fix cached collection zero growth and removal": "Исправлен рост кеша пустой коллекции и продолжение итерации после удаления элемента.",
+              "Restore compatibility with legacy Guava": "Устранена несовместимость класса планировщика с версией Guava, встроенной в старые серверы Bukkit.",
           }
           lines = [
               "### Внесённые изменения",
@@ -172,20 +174,11 @@ jobs:
           python3 - <<'PY'
           path = "/tmp/BukkitExecutors/BukkitExecutors/pom.xml"
           text = open(path, encoding="utf-8").read()
-          dependency = """    <dependency>\n      <groupId>com.google.guava</groupId>\n      <artifactId>guava</artifactId>\n      <version>17.0</version>\n    </dependency>\n"""
+          dependency = """    <dependency>\n      <groupId>com.google.guava</groupId>\n      <artifactId>guava</artifactId>\n      <version>10.0.1</version>\n    </dependency>\n"""
           if "<groupId>com.google.guava</groupId>" not in text:
               text = text.replace("</dependencies>", dependency + "  </dependencies>", 1)
           open(path, "w", encoding="utf-8").write(text)
 
-          # Guava scheduled executors require the helper's own future to also
-          # implement Guava's ListenableScheduledFuture interface.
-          path = "/tmp/BukkitExecutors/BukkitExecutors/src/main/java/com/comphenix/executors/ListenableScheduledFuture.java"
-          text = open(path, encoding="utf-8").read()
-          old = "extends RunnableScheduledFuture<V>, ListenableFuture<V>"
-          new = "extends RunnableScheduledFuture<V>, ListenableFuture<V>, com.google.common.util.concurrent.ListenableScheduledFuture<V>"
-          if old not in text:
-              raise SystemExit("BukkitExecutors compatibility patch did not match expected source")
-          open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
           PY
           set +e
           mvn --batch-mode --file /tmp/BukkitExecutors/BukkitExecutors/pom.xml clean install -Dmaven.test.skip=true > executor-build.log 2>&1
@@ -223,6 +216,16 @@ jobs:
               echo "::error file=ProtocolLib/pom.xml,line=1::$diagnostic"
             fi
             exit "$result"
+          fi
+
+      - name: Verify legacy Guava compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          helper_class=ProtocolLib/target/ProtocolLib-Legacy.jar
+          if unzip -p "$helper_class" com/comphenix/executors/ListenableScheduledFuture.class | strings | grep -q 'com/google/common/util/concurrent/ListenableScheduledFuture'; then
+            echo "BukkitExecutors references a Guava interface absent from legacy server runtimes" >&2
+            exit 1
           fi
 
       - name: Name release JAR
