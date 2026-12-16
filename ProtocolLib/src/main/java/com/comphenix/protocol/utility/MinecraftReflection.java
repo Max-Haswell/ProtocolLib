@@ -286,13 +286,20 @@ public class MinecraftReflection {
 	}
 
 	private static void handleLibraryPackage() {
+		MINECRAFT_LIBRARY_PACKAGE = "net.minecraft.util";
 		try {
-			MINECRAFT_LIBRARY_PACKAGE = "net.minecraft.util";
-			// Try loading Google GSON
+			// CraftBukkit relocates bundled libraries into the Minecraft utility package.
 			getClassSource().loadClass(CachedPackage.combine(MINECRAFT_LIBRARY_PACKAGE, "com.google.gson.Gson"));
+			return;
+		} catch (Exception ignored) {
+			// Forge-based hybrid servers, including HaswellCore, expose Gson in its original package.
+		}
 
+		try {
+			getClassSource().loadClass("com.google.gson.Gson");
+			MINECRAFT_LIBRARY_PACKAGE = "";
 		} catch (Exception e) {
-			// Assume it's MCPC
+			// Assume it's MCPC only if neither the relocated nor the standard Gson package exists.
 			MINECRAFT_LIBRARY_PACKAGE = "";
 			ProtocolLibrary.getErrorReporter().reportWarning(MinecraftReflection.class,
 				Report.newBuilder(REPORT_NON_CRAFTBUKKIT_LIBRARY_PACKAGE));
